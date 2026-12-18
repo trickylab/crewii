@@ -54,7 +54,7 @@ Upgrade with `brew upgrade crewii`.
 Each [release](https://github.com/trickylab/crewii/releases/latest) has an archive and a `.sha256` file for macOS and Linux (musl), on arm64 and x86_64. For example, on Apple silicon:
 
 ```sh
-v=v0.1.1 t=aarch64-apple-darwin
+v=v0.1.2 t=aarch64-apple-darwin
 curl -fsSLO "https://github.com/trickylab/crewii/releases/download/$v/crewii-$v-$t.tar.gz"
 curl -fsSLO "https://github.com/trickylab/crewii/releases/download/$v/crewii-$v-$t.tar.gz.sha256"
 shasum -a 256 -c "crewii-$v-$t.tar.gz.sha256"
@@ -69,7 +69,7 @@ Use `x86_64-apple-darwin`, `x86_64-unknown-linux-musl`, or `aarch64-unknown-linu
 With Rust 1.85 or newer:
 
 ```sh
-cargo install --locked --git https://github.com/trickylab/crewii --tag v0.1.1
+cargo install --locked --git https://github.com/trickylab/crewii --tag v0.1.2
 ```
 
 ## Quick start
@@ -197,7 +197,7 @@ OpenCode matches edit paths relative to the crew session directory, `<root>/.ope
 
 Writer roles (backend, frontend, and qa) are told to work in `<root>/.opencode/crewii/worktrees/<division>-<ticket>` on a local branch named `crewii/<division>-<ticket>-<slug>`, commit there, and report the worktree, branch, and commits. They should leave the primary checkout alone. Crewii never pushes branches, so you review and integrate them.
 
-The edit tool locks each worktree to one instance with an open ticket. Shell writes and code generators bypass that lock. Both the worktree rule and the lock are agent instructions backed by guardrails, not enforced isolation.
+The edit tool locks each worktree to one instance with an open ticket. Locks held by instances without an open ticket are dropped when the crew opens. Shell writes and code generators bypass that lock. Both the worktree rule and the lock are agent instructions backed by guardrails, not enforced isolation.
 
 Workers keep temporary files in `<root>/.opencode/crewii/tmp/<division>-<ticket>/`, which is removed when the ticket closes. `crewii status` reports worktree and temporary storage sizes. `crewii status --prune` offers to remove leftover temporary directories and clean worktrees of closed tickets, keeping their branches. Crewii never deletes a worktree on its own, since it may hold uncommitted work.
 
@@ -283,6 +283,8 @@ To uninstall, run `brew uninstall crewii` (or delete the binary you installed), 
 - Run `crewii doctor` first. If OpenCode is not on your `PATH`, set `CREWII_OPENCODE` to an executable path or command name.
 - If `crewii check eng` reports an `ask` permission, add an explicit allow or deny for that tool and resource in the project override, then reopen the crew.
 - If the plugin is not loaded, rebuild and open the crew with `crewii engineering`.
+- If `crewii status` or `crewii check` says the crew was built by another crewii version, close the crew and run `crewii engineering` again. A running crew keeps the agent files and plugin it was opened with.
+- If workers get `Permission denied: edit` inside a crew worktree, run `crewii check eng`. It reports override edit rules that miss the `../worktrees/...` form OpenCode uses for those files.
 - Run one OpenCode server per project. State updates are serialized only within a single server.
 - On Windows, use WSL. Native Windows needs a separate read-only shell profile and is not supported yet.
 

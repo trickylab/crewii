@@ -938,6 +938,13 @@ test('requester reply steers, holder reply queues', async t => {
 });
 
 function setState(f, edit) { const state = f.state(); edit(state); fs.writeFileSync(f.statePath, JSON.stringify(state)); }
+test('startup drops locks of instances without open tickets', async t => {
+  const f = fixture(t); await f.plugin.setup(f.ctx);
+  await f.tool.execute({ to: 'backend', text: 'build' }, { sessionID: 'ses_1' });
+  setState(f, s => { s.locks = { '/busy': 'backend-01', '/idle': 'architect-01', '/gone': 'backend-09' }; });
+  await f.plugin.setup(f.ctx);
+  assert.deepEqual(f.state().locks, { '/busy': 'backend-01' });
+});
 test('ticket naming a locked worktree goes to its writer', async t => {
   const f = fixture(t); await f.plugin.setup(f.ctx);
   setState(f, s => { s.instances['backend-02'] = { role: 'backend', sessionID: 'other' }; s.locks = { '/repo': 'backend-01', '/repo/work': 'backend-02' }; });

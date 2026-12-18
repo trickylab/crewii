@@ -2,6 +2,17 @@
 
 This project follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.1.2] - 2026-12-18
+
+### Added
+
+- `crewii check` reports override edit rules that allow a crew worktree by absolute path but deny the `../worktrees/...` form OpenCode checks.
+- `crewii status` and `crewii check` say when the crew was built by another crewii version and needs reopening.
+
+### Fixed
+
+- Opening a crew drops edit locks held by instances without an open ticket.
+
 ## [0.1.1] - 2026-11-21
 
 ### Changed

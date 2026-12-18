@@ -56,6 +56,22 @@ fn load(layout: &Layout) -> Result<preset::Division> {
         read_optional(&layout.override_file())?.as_deref(),
     )
 }
+/// A notice when the generated files come from another crewii version, so a running crew misses changes.
+fn stale_build(l: &Layout) -> Option<String> {
+    let built = fs::read(l.plugin_dir().join("config.json"))
+        .ok()
+        .and_then(|bytes| serde_json::from_slice::<Value>(&bytes).ok())
+        .and_then(|config| config.get("crewii")?.as_str().map(str::to_owned))
+        .unwrap_or_else(|| "an older version".into());
+    (built != env!("CARGO_PKG_VERSION")).then(|| {
+        format!(
+            "note: {} was built by crewii {built}; this is {}. Close the crew and run `crewii {}` to apply the changes.",
+            l.division,
+            env!("CARGO_PKG_VERSION"),
+            l.division
+        )
+    })
+}
 fn built(root: &Path, selected: Option<String>) -> Result<Vec<Layout>> {
     if let Some(name) = selected {
         let l = layout(root, &name)?;
@@ -484,6 +500,7 @@ pub fn run(cmd: Cmd, env: &Env) -> Result<Outcome> {
                     human_size(storage_size(&l.worktrees_dir())?),
                     human_size(storage_size(&l.tmp_dir())?)
                 ));
+                lines.extend(stale_build(&l));
                 if prune {
                     lines.extend(remove_worktrees(&l, s.as_ref(), true, env, &mut errors)?);
                     let removed = remove_tmp(&l, s.as_ref(), true, env)?;
@@ -689,6 +706,7 @@ pub fn run(cmd: Cmd, env: &Env) -> Result<Outcome> {
                     failed = true;
                     lines.extend(failures);
                 }
+                lines.extend(stale_build(&l));
             }
             if lines.is_empty() {
                 return Err(format!(
@@ -1131,6 +1149,23 @@ mod tests {
             &e,
         ));
         assert!(out.contains("ago stale"), "{out}");
+        assert!(
+            out.contains("note: engineering was built by crewii an older version; this is"),
+            "{out}"
+        );
+        fs::write(
+            l.plugin_dir().join("config.json"),
+            format!(r#"{{"crewii":"{}"}}"#, env!("CARGO_PKG_VERSION")),
+        )
+        .unwrap();
+        let out = done(run(
+            Cmd::Status {
+                division: Some("eng".into()),
+                prune: false,
+            },
+            &e,
+        ));
+        assert!(!out.contains("note:"), "{out}");
     }
     #[test]
     fn rm_removes_reports() {
