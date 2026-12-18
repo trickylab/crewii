@@ -196,6 +196,25 @@ pub fn check(api: &dyn Api, layout: &Layout, d: &Division) -> Result<Vec<String>
                     ));
                 }
             }
+            // OpenCode checks edits relative to the division directory, so a crew worktree file
+            // arrives as `../worktrees/...`; a rule that only covers the absolute form denies every edit.
+            let worktrees = layout.root.join(".opencode/crewii/worktrees");
+            let samples: BTreeSet<String> = tuples
+                .iter()
+                .filter(|(action, _, effect)| *action == "edit" && *effect == "allow")
+                .filter_map(|(_, resource, _)| resource.split_once("worktrees/"))
+                .map(|(_, tail)| tail.replace(['*', '?'], "x"))
+                .chain([format!("{}-T-0/a", d.name)])
+                .collect();
+            for sample in samples {
+                let absolute = worktrees.join(&sample).to_string_lossy().into_owned();
+                let relative = format!("../worktrees/{sample}");
+                if perm::effective(&tuples, "edit", &absolute) == "allow"
+                    && perm::effective(&tuples, "edit", &relative) != "allow"
+                {
+                    failures.push(format!("{id}: edit {relative} is denied, but OpenCode checks crew worktree edits in this form; run `crewii {}` to rebuild, or add an allow for `../worktrees/*` in .opencode/crewii/{}.json", d.name, d.name));
+                }
+            }
             let count = failures.len() - start;
             if count > 10 {
                 failures.truncate(start + 10);
@@ -403,6 +422,45 @@ mod tests {
         assert!(text.contains("crew_send x is allow, expected deny"));
         assert!(text.contains("crew_status x is allow, expected deny"));
         assert!(text.contains("crew_cancel x is allow, expected deny"));
+    }
+    #[test]
+    fn worktree_edit_denied_in_session_relative_form() {
+        let (d, l, mut s) = fixture();
+        let agent = s
+            .agents
+            .as_array_mut()
+            .unwrap()
+            .iter_mut()
+            .find(|a| a["id"] == "engineering/worker/qa")
+            .unwrap();
+        let rules = agent["permissions"].as_array_mut().unwrap();
+        rules.push(json!({"action":"edit","resource":"*","effect":"deny"}));
+        rules.push(json!({"action":"edit","resource":"*/.opencode/crewii/worktrees/*_test.go","effect":"allow"}));
+        let text = check(&s, &l, &d).unwrap().join("\n");
+        assert!(
+            text.contains("engineering/worker/qa: edit ../worktrees/x_test.go is denied"),
+            "{text}"
+        );
+        assert!(
+            !text.contains("worktrees/engineering-T-0/a is denied"),
+            "{text}"
+        );
+        let rules = s
+            .agents
+            .as_array_mut()
+            .unwrap()
+            .iter_mut()
+            .find(|a| a["id"] == "engineering/worker/qa")
+            .unwrap()["permissions"]
+            .as_array_mut()
+            .unwrap();
+        rules.push(json!({"action":"edit","resource":"../worktrees/*_test.go","effect":"allow"}));
+        assert!(
+            !check(&s, &l, &d)
+                .unwrap()
+                .join("\n")
+                .contains("is denied, but")
+        );
     }
     #[test]
     fn overridden_ask_is_not_reported() {
