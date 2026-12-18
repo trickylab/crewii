@@ -453,6 +453,8 @@ export function createPlugin({ fs = nodeFs, now = Date.now, configPath = resolve
           for (const ticket of Object.values(state.tickets)) if (ticket.status === 'open' && ticket.holder === name) { state = closeTicket(state, ticket.id, now()); abandoned.push(ticket.id); }
           delete state.instances[name];
         }
+        // Locks only guard instances with open tickets; drop the rest so state does not grow.
+        for (const [root, owner] of Object.entries(state.locks ?? {})) if (!Object.values(state.tickets).some(ticket => ticket.status === 'open' && ticket.holder === owner)) delete state.locks[root];
         return state;
       });
       for (const id of abandoned) cleanTicket(id);

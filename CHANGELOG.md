@@ -2,6 +2,12 @@
 
 This project follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [Unreleased]
+
+### Fixed
+
+- Opening a crew drops edit locks held by instances without an open ticket.
+
 ## [0.1.1] - 2026-11-21
 
 ### Changed

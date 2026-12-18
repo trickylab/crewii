@@ -197,7 +197,7 @@ OpenCode matches edit paths relative to the crew session directory, `<root>/.ope
 
 Writer roles (backend, frontend, and qa) are told to work in `<root>/.opencode/crewii/worktrees/<division>-<ticket>` on a local branch named `crewii/<division>-<ticket>-<slug>`, commit there, and report the worktree, branch, and commits. They should leave the primary checkout alone. Crewii never pushes branches, so you review and integrate them.
 
-The edit tool locks each worktree to one instance with an open ticket. Shell writes and code generators bypass that lock. Both the worktree rule and the lock are agent instructions backed by guardrails, not enforced isolation.
+The edit tool locks each worktree to one instance with an open ticket. Locks held by instances without an open ticket are dropped when the crew opens. Shell writes and code generators bypass that lock. Both the worktree rule and the lock are agent instructions backed by guardrails, not enforced isolation.
 
 Workers keep temporary files in `<root>/.opencode/crewii/tmp/<division>-<ticket>/`, which is removed when the ticket closes. `crewii status` reports worktree and temporary storage sizes. `crewii status --prune` offers to remove leftover temporary directories and clean worktrees of closed tickets, keeping their branches. Crewii never deletes a worktree on its own, since it may hold uncommitted work.
 
