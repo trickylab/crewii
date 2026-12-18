@@ -283,6 +283,8 @@ To uninstall, run `brew uninstall crewii` (or delete the binary you installed), 
 - Run `crewii doctor` first. If OpenCode is not on your `PATH`, set `CREWII_OPENCODE` to an executable path or command name.
 - If `crewii check eng` reports an `ask` permission, add an explicit allow or deny for that tool and resource in the project override, then reopen the crew.
 - If the plugin is not loaded, rebuild and open the crew with `crewii engineering`.
+- If `crewii status` or `crewii check` says the crew was built by another crewii version, close the crew and run `crewii engineering` again. A running crew keeps the agent files and plugin it was opened with.
+- If workers get `Permission denied: edit` inside a crew worktree, run `crewii check eng`. It reports override edit rules that miss the `../worktrees/...` form OpenCode uses for those files.
 - Run one OpenCode server per project. State updates are serialized only within a single server.
 - On Windows, use WSL. Native Windows needs a separate read-only shell profile and is not supported yet.
 

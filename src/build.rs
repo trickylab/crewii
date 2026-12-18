@@ -136,6 +136,7 @@ pub fn config_json(d: &Division) -> serde_json::Value {
         "agentPrefix": format!("{}/", d.name),
         "roles": d.roles.iter().map(|role| serde_json::json!({"id": role.id, "description": role.description})).collect::<Vec<_>>(),
         "limits": d.limits,
+        "crewii": env!("CARGO_PKG_VERSION"),
     })
 }
 
